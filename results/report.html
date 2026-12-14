@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>گزارش پیش‌بینی زمان پردازش و توزیع بار</title>
+<style>
+  @page { size: A4; margin: 15mm 16mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: #172f46; font: 10.1pt/1.82 Tahoma, Arial, sans-serif; }
+  .page + .page { break-before: page; }
+  h1, h2, h3, p, figure { margin: 0; }
+  h1 { font-size: 15pt; line-height: 1.5; margin-bottom: 5mm; color: #142b42; }
+  h2 { font-size: 17pt; line-height: 1.5; margin-bottom: 4mm; color: #12695f; }
+  h3 { font-size: 11pt; margin-top: 3.75mm; margin-bottom: 1.1mm; color: #153855; }
+  p + p { margin-top: 2mm; }
+  .note { border-right: 1mm solid #138172; padding: 2.4mm 3.3mm; background: #eaf5f3; margin-top: 4mm; }
+  bdi, code, pre { font-family: "Segoe UI", Tahoma, sans-serif; }
+  pre { margin: 2mm 0; padding: 2mm 3mm; direction: ltr; text-align: left; background: #eef3f8;
+        border-radius: 2mm; font: 9.2pt/1.55 Consolas, monospace; color: #16344d; }
+  figure { margin-top: 2.4mm; break-inside: avoid; }
+  figure img { width: 100%; display: block; }
+  figcaption { color: #39576b; font-size: 9.2pt; }
+  table { width: 100%; margin-top: 2mm; border-collapse: collapse; }
+  th, td { padding: 1.45mm 2mm; text-align: center; border-bottom: 1px solid #d5e1e9; }
+  th { background: #e5eff4; color: #193d59; font-size: 9.15pt; }
+  td { font-size: 9.5pt; }
+  th:first-child, td:first-child { text-align: right; }
+  tbody tr:nth-child(even) { background: #f4f7fa; }
+  ul { margin: 1mm 0 0; padding-right: 5mm; }
+  .small { font-size: 9.3pt; color: #39576b; }
+  @media screen {
+    body { background: #e9eff4; }
+    .page { margin: 18px auto; padding: 16mm; max-width: 210mm; background: white; }
+  }
+  @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
+</style>
+</head>
+<body>
+<section class="page">
+  <h1>آراد رازپور</h1>
+  <h2>پیش‌بینی زمان پردازش و توزیع بار بین دو سرور</h2>
+  <p>هدف این آزمایش، برآورد زمان اجرای هر درخواست روی سرورهای <bdi>A</bdi> و <bdi>B</bdi> و بررسی اثر این برآوردها بر زمان اتمام کارها و انتظار در صف است. چهار فایل CSV ورودی از بستهٔ تمرین آمده‌اند و داده‌های شبیه‌سازی‌شده دارند. دادهٔ آموزش شامل ۲۴۰ درخواست و ۴۸۰ زوج درخواست–سرور است. دادهٔ آزمون ۴۸ درخواست مستقل و ۹۶ زوج برای ارزیابی دارد.</p>
+
+  <h3>ویژگی‌ها و آموزش</h3>
+  <p>مدل‌ها اندازه و نوع درخواست، نام سرور و توان نسبی پردازنده را دریافت می‌کنند. نوع درخواست و نام سرور با <bdi>One-Hot Encoding</bdi> کد می‌شوند. ویژگی‌های عددی Ridge استاندارد می‌شوند. شناسه فقط برای مرتب‌سازی و اتصال جدول‌ها استفاده می‌شود و زمان پردازشِ دادهٔ آموزش متغیر هدف است. توان نسبی A برابر <bdi dir="ltr">1.0</bdi> و B برابر <bdi dir="ltr">1.6</bdi> است.</p>
+  <p>مدل <bdi>Ridge</bdi> با ضریب منظم‌سازی ۱، درخت با حداقل ۳ نمونه در برگ و جنگل با ۲۰۰ درخت و حداقل ۲ نمونه در برگ آموزش داده شدند. بذر هر مدل تصادفی <bdi>42</bdi> است. برای هر درخواست، زمان هر دو سرور پیش‌بینی می‌شود و پیش‌بینی‌های صفر یا منفی با <bdi>0.01</bdi> ثانیه جایگزین می‌شوند.</p>
+
+  <h3>سیاست تخصیص و محاسبهٔ زمان‌ها</h3>
+  <p>همهٔ درخواست‌ها در زمان صفر وارد می‌شوند و سرورها ابتدا آزادند. <bdi>Round Robin</bdi> شناسه‌های مرتب‌شده را به‌نوبت به A و B می‌دهد. هر سیاست یادگیری ماشین گزینه‌ای را انتخاب می‌کند که مجموع بار پیش‌بینی‌شده و زمان پیش‌بینی‌شدهٔ درخواست در آن کمتر باشد. در تساوی، A انتخاب می‌شود. فقط بار تخمینی سرور منتخب به‌روزرسانی می‌شود.</p>
+  <div class="note">فایل زمان‌های واقعی پس از نهایی‌شدن چهار تخصیص باز می‌شود. در بازپخش، زمان شروع برابر بار واقعی قبلی سرور است و زمان پایان با افزودن مدت واقعی به دست می‌آید. انتظار برابر زمان شروع و <bdi>Makespan</bdi> برابر بیشترین زمان پایان است.</div>
+
+  <h3>مقایسهٔ خطای پیش‌بینی</h3>
+  <figure>
+    <img src="prediction_errors.png" alt="مقایسهٔ MAE و RMSE سه مدل">
+    <figcaption>هر معیار روی هر ۹۶ زوج آزمون محاسبه شده است. <bdi>MAE</bdi> میانگین قدرمطلق خطا و <bdi>RMSE</bdi> جذر میانگین مربعات خطاست. واحد هر دو ثانیه است.</figcaption>
+  </figure>
+</section>
+
+<section class="page">
+  <h2>نتایج توزیع بار</h2>
+  <table>
+    <thead><tr><th>روش</th><th><bdi>MAE</bdi></th><th><bdi>RMSE</bdi></th><th>زمان اتمام</th><th>میانگین انتظار</th></tr></thead>
+    <tbody><tr><td><bdi dir="ltr">Round Robin</bdi></td><td>—</td><td>—</td><td><bdi dir="ltr">204.904</bdi></td><td><bdi dir="ltr">95.154</bdi></td></tr>
+<tr><td><bdi dir="ltr">Ridge + LB</bdi></td><td><bdi dir="ltr">1.664</bdi></td><td><bdi dir="ltr">1.862</bdi></td><td><bdi dir="ltr">224.106</bdi></td><td><bdi dir="ltr">110.385</bdi></td></tr>
+<tr><td><bdi dir="ltr">Decision Tree + LB</bdi></td><td><bdi dir="ltr">0.276</bdi></td><td><bdi dir="ltr">0.350</bdi></td><td><bdi dir="ltr">196.826</bdi></td><td><bdi dir="ltr">92.757</bdi></td></tr>
+<tr><td><bdi dir="ltr">Random Forest + LB</bdi></td><td><bdi dir="ltr">0.265</bdi></td><td><bdi dir="ltr">0.359</bdi></td><td><bdi dir="ltr">190.063</bdi></td><td><bdi dir="ltr">91.183</bdi></td></tr></tbody>
+  </table>
+  <p class="small">تمام مقادیر برحسب ثانیه‌اند. <bdi>Round Robin</bdi> از پیش‌بینی زمان استفاده نمی‌کند و دو معیار خطای آن خالی است.</p>
+
+  <figure>
+    <img src="makespan.png" alt="مقایسهٔ زمان اتمام چهار سیاست">
+    <figcaption>زمان اتمام کل کارها، پایان اجرای آخرین درخواست در میان دو سرور است.</figcaption>
+  </figure>
+  <figure>
+    <img src="average_waiting.png" alt="مقایسهٔ میانگین انتظار چهار سیاست">
+    <figcaption>میانگین انتظار، مجموع زمان شروع همهٔ درخواست‌ها تقسیم بر ۴۸ است.</figcaption>
+  </figure>
+
+  <h3>تخصیص‌ها و بار واقعی نهایی هر سرور</h3>
+  <table>
+    <thead><tr><th>روش</th><th>سرور A (تعداد / ثانیه)</th><th>سرور B (تعداد / ثانیه)</th></tr></thead>
+    <tbody><tr><td><bdi dir="ltr">Round Robin</bdi></td><td><bdi dir="ltr">24 / 204.904</bdi></td><td><bdi dir="ltr">24 / 185.882</bdi></td></tr>
+<tr><td><bdi dir="ltr">Ridge + LB</bdi></td><td><bdi dir="ltr">23 / 224.106</bdi></td><td><bdi dir="ltr">25 / 216.369</bdi></td></tr>
+<tr><td><bdi dir="ltr">Decision Tree + LB</bdi></td><td><bdi dir="ltr">24 / 196.826</bdi></td><td><bdi dir="ltr">24 / 188.907</bdi></td></tr>
+<tr><td><bdi dir="ltr">Random Forest + LB</bdi></td><td><bdi dir="ltr">22 / 190.063</bdi></td><td><bdi dir="ltr">26 / 185.405</bdi></td></tr></tbody>
+  </table>
+</section>
+
+<section class="page">
+  <h2>تحلیل نتایج و بازتولید</h2>
+
+  <h3>۱. مدل‌ها چگونه یاد می‌گیرند؟</h3>
+  <p>Ridge مجموعی خطی از ویژگی‌ها می‌آموزد و بزرگی ضرایب را جریمه می‌کند. درخت تصمیم با شکستن فضای ویژگی‌ها به گروه‌ها، میانگین زمان را در هر برگ تخمین می‌زند. جنگل تصادفی میانگین پیش‌بینی چند درخت آموزش‌دیده روی نمونه‌های بازنمونه‌گیری‌شده را می‌گیرد و حساسیت به یک درخت را کاهش می‌دهد.</p>
+
+  <h3>۲. کدام مدل کمتر خطا کرد و چرا؟</h3>
+  <p>کمترین <bdi>MAE</bdi> را <bdi dir="ltr">Random Forest</bdi> با <bdi dir="ltr">0.265</bdi> ثانیه و کمترین <bdi>RMSE</bdi> را <bdi dir="ltr">Decision Tree</bdi> با <bdi dir="ltr">0.350</bdi> ثانیه ثبت کرد. مدل‌های درختی می‌توانند با ترکیب چند انشعاب، اثر وابسته به نوع درخواست و سرور را بیاموزند. این اثر در آزمون دیده می‌شود. میانگین مدت CPU روی A و B به‌ترتیب <bdi dir="ltr">10.040</bdi> و <bdi dir="ltr">6.763</bdi> ثانیه است. همین اعداد برای I/O به‌ترتیب <bdi dir="ltr">7.049</bdi> و <bdi dir="ltr">10.357</bdi> ثانیه‌اند. Ridge در این پیاده‌سازی اثر جداگانهٔ نوع و سرور را می‌آموزد و جملهٔ تعاملی ندارد. بزرگ‌ترین قدرمطلق خطا برای جنگل <bdi dir="ltr">1.218</bdi> و برای درخت <bdi dir="ltr">0.943</bdi> ثانیه بود. RMSE به دلیل مربع‌کردن خطا به موارد بزرگ‌تر حساس‌تر است.</p>
+
+  <h3>۳. آیا یادگیری ماشین از Round Robin بهتر بود؟</h3>
+  <p><bdi>Round Robin</bdi> خط مبنای مقایسه است. اختلاف‌ها در اجرای واقعیِ شبیه‌ساز از جدول نتایج به دست آمده‌اند.</p>
+  <ul><li>در روش <bdi dir="ltr">Ridge + LB</bdi>، زمان اتمام <bdi dir="ltr">19.202</bdi> ثانیه بیشتر و میانگین انتظار <bdi dir="ltr">15.230</bdi> ثانیه بیشتر بود.</li><li>در روش <bdi dir="ltr">Decision Tree + LB</bdi>، زمان اتمام <bdi dir="ltr">8.078</bdi> ثانیه کمتر و میانگین انتظار <bdi dir="ltr">2.397</bdi> ثانیه کمتر بود.</li><li>در روش <bdi dir="ltr">Random Forest + LB</bdi>، زمان اتمام <bdi dir="ltr">14.841</bdi> ثانیه کمتر و میانگین انتظار <bdi dir="ltr">3.972</bdi> ثانیه کمتر بود.</li></ul>
+
+  <h3>۴. آیا خطای کمتر، زمان اتمام کمتر را تضمین می‌کند؟</h3>
+  <p>در این اجرا رتبهٔ اول RMSE با رتبهٔ اول Makespan متفاوت بود. بهترین زمان اتمام را <bdi dir="ltr">Random Forest + LB</bdi> و کمترین میانگین انتظار را <bdi dir="ltr">Random Forest + LB</bdi> به دست آورد. خطای پیش‌بینی همهٔ زوج‌ها را وزن می‌دهد، اما زمان اتمام به مسیر واقعیِ تخصیص و بار سنگین‌ترین سرور وابسته است. حتی یک خطای کوچک می‌تواند انتخاب بین دو زمان پایان نزدیک را عوض کند و روی درخواست‌های بعدی اثر بگذارد.</p>
+
+  <h3>۵. تغییر نوع درخواست یا مشخصات سرورها چه اثری دارد؟</h3>
+  <p>تغییر ترکیب CPU و I/O یا تغییر توان نسبی و زیرسامانهٔ ذخیره‌سازی، رابطهٔ ویژگی‌ها با زمان پردازش را تغییر می‌دهد. سرور سریع‌تر برای CPU می‌تواند برای I/O کندتر باشد. اعتبارسنجی این پروژه نوع خارج از دو دستهٔ تعریف‌شده را رد می‌کند. برای افزودن نوع جدید یا سازگاری با تغییر ویژگی سرورها، باید با نمونه‌های مناسب دوباره آموزش داد و روی دادهٔ جداگانه ارزیابی کرد.</p>
+
+  <h3>اجرای دوباره و آزمون</h3>
+  <pre>python -m pip install -r requirements.txt
+python load_balancer.py
+python -m unittest -v</pre>
+  <p class="small">آزمون دستی صورت تمرین، زمان انتظار ۰، ۰ و ۳ ثانیه، زمان اتمام ۵ ثانیه و میانگین انتظار ۱ ثانیه را بازتولید می‌کند.</p>
+</section>
+</body>
+</html>
